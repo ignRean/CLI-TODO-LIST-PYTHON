@@ -26,18 +26,40 @@ Traditional to-do apps act as digital graveyards for forgotten tasks where items
 ## 📂 Repository Structure
 
 ```text
-├── main.py              # Core Python CLI application & state machine
-├── index.html           # Terminal web interface (xterm.js + Pyodide)
-├── main.js              # Web client logic, audio synthesis & PWA controller
-├── style.css            # Responsive CRT terminal styling
-├── sw.js                # Offline PWA service worker
+├── index.html           # The web page: terminal container, boot screen, mobile bar
+├── main.py              # Entry point: `python main.py ...`, and what the browser imports
+├── pytodo/              # The Python engine (runs in the browser via Pyodide and in a terminal)
+│   ├── runtime.py       #   browser bridge or terminal stand-in (local_runtime.py)
+│   ├── ansi.py, text.py, clock.py      # colours, text width, local time
+│   ├── storage.py       #   tasks, history, streak + mercy tokens, daily log, midnight rollover
+│   ├── rules.py         #   rm's 5-minute grace period, the open-task cap (max.tasks)
+│   ├── interactive.py   #   questions in the middle of a command (I quit, y/N, plan)
+│   ├── timeparse.py, deadlines.py      # "5pm" / "45m" parsing, deadline badges
+│   ├── commands/        #   tasks, sync, focus, dashboard, settings, history, backup,
+│   │                    #   accountability, routines, planning, notes, stats, reminders
+│   ├── help.py, shell.py, dispatch.py  # help pages, web-client helpers, command table
+│   └── local_runtime.py #   terminal only: ~/.pytodo storage, output, HTTP sync
+├── js/                  # Web client, one topic per file (load order is in index.html)
+│   ├── config, themes, state, effects, terminal, audio, bridge,
+│   └── prompt, background, notify, modes, input, mobile-bar, boot
+├── css/                 # base.css, boot.css, mobile-bar.css, effects.css
+├── py_bundle.js         # All Python files embedded for offline boot (generated: scripts/build_bundle.py)
+├── sw.js                # Offline PWA service worker (also opens the app from a notification)
 ├── manifest.json        # Web app manifest for mobile/desktop installation
-├── schema.sql           # Database schema for task storage & audit logs
-├── FEATURES.md          # Comprehensive product specification & feature roadmap
-├── docs/                # Architecture docs, test verification & audit reports
-├── tests/               # Exhaustive unit, integration & browser test suites
-└── .gitignore           # Git ignore configurations
+├── db/                  # schema.sql + migrations/ (run in the Supabase SQL editor)
+├── supabase/functions/  # pytodo-email: optional email reminders (Edge Function)
+├── scripts/             # Developer tools (bundle builder)
+├── FEATURES.md          # Product specification & feature checklist
+├── docs/                # Handover notes, test verification & audit reports
+├── tests/               # Unit, integration & browser test suites
+├── .github/workflows/   # CI: runs the tests, checks py_bundle.js and the JavaScript on every push
+└── LICENSE              # MIT
 ```
+
+**Where to look:** a command's behaviour lives in `pytodo/commands/`, its name and aliases in
+`pytodo/dispatch.py`, and its help text in `pytodo/help.py`. Anything you see or press in the
+browser lives in `js/` and `css/`; Python reaches the browser only through `window.PyTodoBridge`
+(`js/bridge.js`).
 
 ---
 
@@ -51,7 +73,7 @@ Experience PyTodo immediately in your browser without installing anything:
 
 - **In-Browser Python**: Powered by WebAssembly (Pyodide) and xterm.js terminal emulation.
 - **Installable PWA**: Install to your home screen or desktop for a standalone offline app experience.
-- **Cross-Device Sync**: Pair with your other devices using easy 6-digit sync codes.
+- **Cross-Device Sync**: Pair with your other devices using 8-character sync codes.
 
 ---
 
@@ -77,7 +99,58 @@ python main.py ls
 
 # Mark a task complete
 python main.py done 1
+
+# Delete a task, then bring it back
+python main.py rm 1
+python main.py undo
+
+# Details and examples for one command
+python main.py help add
+
+# Interactive shell (type 'exit' to quit)
+python main.py
 ```
+
+#### Staying accountable, planning and reviewing (v2.8)
+
+```bash
+python main.py plan            # pick today's top 3 (marked ►1-►3 in ls); also: plan 3 1 4
+python main.py standup         # yesterday in one line, then the same top-3 picker
+python main.py giveup 2 too big for today   # admit defeat: logged in history, counts as unfinished
+python main.py routine add Gym at 6pm for 45m --days weekdays   # comes back every (week)day
+python main.py note 1 https://example.com/spec   # attach links/commands; 'show 1' shows everything
+python main.py focus 1 --noise brown   # background sound in the web app (n toggles it)
+python main.py stats           # 30-day ░▒▓█ heatmap, tasks/day, estimate accuracy
+python main.py retro           # this week vs last week, with one suggestion
+python main.py freeze          # spend a mercy token: today can't break your streak
+python main.py mercy           # undo last night's streak reset (until 12:00)
+python main.py calendar        # .ics file with alarms 15 min before each deadline
+```
+
+- **No quiet deleting:** `rm` only deletes open tasks in their first 5 minutes (typos). After
+  that it asks you to type "I quit" (or use `giveup`). Finished tasks and tasks for later days
+  can always be deleted. A given-up task counts as unfinished for the streak.
+- **Open-task cap:** at most 6 open tasks per day (`config max.tasks 4`, or `off`);
+  `add ... --force` goes over it once.
+- **Mercy tokens:** one for every 7 days in a row at 100%, up to 2. `freeze` protects today;
+  `mercy` (before noon) restores a streak that broke at midnight, `mercy H1` also brings back a task.
+- **Reminders:** `config notifications on` (web app: 15 minutes before deadlines, and at 23:00 and
+  23:45 while tasks are open; needs PyTodo open in a tab), `calendar` (phone alarms), and
+  `config email you@example.com` (needs the server part, see below).
+
+Mistyped a command? PyTodo suggests the closest one (`ad` → "Did you mean 'add'?").
+In the web app, Home/End, Ctrl+A/E, Ctrl+W, Ctrl+U and Ctrl+K edit the command line,
+your command history is kept across reloads, and `config fontsize 16` changes the text size.
+Output fades in line by line; `config animations off` turns the motion off, and
+`config retro on` gives the terminal an old CRT screen look.
+
+Tasks are saved to `~/.pytodo/data.json` (set `PYTODO_HOME` to use another folder).
+No packages need to be installed: the CLI uses only the Python standard library.
+
+**Syncing with your phone:** run `python main.py link generate` (or `link <code>` with
+a code from the web app). Once linked, the CLI pulls changes before each command and
+pushes your changes after it. Set `PYTODO_OFFLINE=1` to skip syncing. `focus` and
+`top` run in the terminal and stop with Ctrl+C. `NO_COLOR=1` turns off colours.
 
 ### 3. Running the Web Application Locally
 
@@ -97,12 +170,38 @@ Open `http://localhost:8000` in your web browser. The application will initializ
 The repository includes complete test suites covering unit logic, state transitions, subtask hierarchies, and edge cases:
 
 ```bash
-# Run exhaustive unit and integration test suite
-python tests/test_exhaustive_features.py
-
-# Run focus and discipline rule tests
-python tests/test_focus_improvements.py
+pip install -r requirements-dev.txt
+python -m pytest -q
+node --test supabase/functions/pytodo-email/email.test.mjs   # email reminder builder
 ```
+
+After editing any Python file (`main.py` or `pytodo/`), regenerate the embedded copy used by the web app:
+
+```bash
+python scripts/build_bundle.py
+```
+
+CI fails if `py_bundle.js` is out of date. When served over http, the web app loads the separate
+`.py` files directly (so edits show up on reload) and falls back to the bundle offline.
+
+Adding a new `js/` or `css/` file? Add it to `index.html` and to the file lists at the top of `sw.js`.
+
+---
+
+## 🔐 Cloud Sync Setup (Supabase)
+
+1. In the Supabase SQL editor, run `db/schema.sql`, then `db/migrations/2026-11-11-lockdown-rpc.sql`,
+   then `db/migrations/2026-11-27-task-meta-and-email.sql`.
+2. The migrations block direct table access with the public key. The app reads and
+   writes only through RPC functions that are scoped to a single pairing code, so
+   one user can't read or change another user's tasks.
+3. Put the project's URL and publishable key in `js/config.js` (web) and
+   `pytodo/local_runtime.py` (terminal; or set `PYTODO_SUPABASE_URL` / `PYTODO_SUPABASE_KEY`).
+4. Optional, email reminders: deploy `supabase/functions/pytodo-email` and schedule it
+   (steps in [its README](supabase/functions/pytodo-email/README.md)).
+
+The CDN scripts in `index.html` carry SRI `integrity` hashes. If you change a library version,
+recompute its hash (the command is in the comment above them) and update the URL in `sw.js` too.
 
 ---
 

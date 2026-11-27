@@ -11,7 +11,7 @@
   - [2.2 Task Deadlines & Target Durations](#22-task-deadlines--target-durations)
   - [2.3 Subtask Hierarchy](#23-subtask-hierarchy)
   - [2.4 In-Place Task & Subtask Editing](#24-in-place-task--subtask-editing)
-  - [2.5 Frictionless 6–7 Digit Cross-Device Pairing](#25-frictionless-67-digit-cross-device-pairing)
+  - [2.5 Frictionless 8-Character Cross-Device Pairing](#25-frictionless-8-character-cross-device-pairing)
   - [2.6 Offline-First Storage & Automatic Background Sync](#26-offline-first-storage--automatic-background-sync)
 - [3. Suggested Extended Features](#3-suggested-extended-features)
   - [3.1 Accountability & Punishment Mechanics](#31-accountability--punishment-mechanics)
@@ -83,11 +83,11 @@ Traditional to-do apps act as digital graveyards for forgotten intentions; tasks
   * Add a subtask: `edit b1c8e2 --add-sub "Review formatting"` (or dedicated `subtask add b1c8e2 "..."`)
   * Delete a subtask: `edit b1c8e2 --rm-sub 2` (or `subtask rm b1c8e2.2`)
 
-### 2.5 Frictionless 6–7 Digit Cross-Device Pairing
+### 2.5 Frictionless 8-Character Cross-Device Pairing
 * **Eliminating Email/Password Friction**:
   * Users do not need an email or password to sync across devices.
-  * A user can generate a cryptographically random, collision-resistant **6 or 7-digit code** (e.g., `link generate` -> `Your Key: 849201`).
-  * On a second device (phone, laptop, tablet), running `link 849201` instantly connects to that dataset.
+  * A user can generate a cryptographically random, collision-resistant **8-character code** of letters and digits, leaving out look-alikes such as 0/O and 1/I (e.g., `link generate` -> `Your Key: 4F7K2Q9X`). Older 6-character codes still work.
+  * On a second device (phone, laptop, tablet), running `link 4F7K2Q9X` instantly connects to that dataset.
 * **Persistence**:
   * The link key is saved in `localStorage`.
   * Multi-tenant data isolation in Supabase is keyed to the pairing code.
@@ -193,7 +193,7 @@ Traditional to-do apps act as digital graveyards for forgotten intentions; tasks
 }
 ```
 
-### 4.2 Database Schema (`schema.sql` Evolution)
+### 4.2 Database Schema (`db/schema.sql`)
 ```sql
 create table if not exists public.todo_accounts (
   pairing_code text primary key,
@@ -237,20 +237,62 @@ Use this checklist to decide which items to include in the implementation plan:
 - [x] **Natural Language Task & Subtask Parser**: Automatic deadline & duration extraction from title tokens without flags (`by 5pm`, `at 2:30pm`, `for 45m`).
 - [x] **Subtask Trees**: Support nested subtasks with progress counters (`[X/Y done]`).
 - [x] **Task Editing**: Modify task name, due time, description, and manage subtasks via `edit`.
-- [x] **6–7 Digit Key Device Sync**: Connect devices instantly using a 6 or 7-digit code without passwords.
+- [x] **8-Character Key Device Sync**: Connect devices instantly using an 8-character code without passwords.
 - [x] **Offline-First Auto-Sync**: 0ms local storage writes, auto-syncing in background on reconnect.
 
 ### Suggested Features for Confirmation
-- [ ] **Hall of Shame / Graveyard (`shame`)**: Log expired tasks permanently instead of deleting silently.
-- [ ] **Discipline Streak (`streak`)**: Track consecutive 100% days; reset to 0 on failure.
-- [ ] **Giveup Penalty (`giveup <id>`)**: Require explicit abandonment admission to drop a task.
-- [ ] **Emergency Mercy Token (`mercy <id>`)**: 1 token per week to rescue a task from midnight wipe.
+- [x] **Overdue History (`history`, `revive`)**: Unfinished tasks are kept for 1–7 days and can be brought back. (Built as `history`/`revive` rather than a permanent `shame` ledger.)
+- [x] **Discipline Streak (`streak`)**: Track consecutive 100% days; reset to 0 on failure.
+- [x] **Giveup Penalty (`giveup <id>`)**: Require explicit abandonment admission to drop a task. (v2.8: `rm` on an open task older than 5 minutes asks for "I quit"; given-up tasks are logged in `history` and count as unfinished.)
+- [x] **Emergency Mercy Token (`freeze` / `mercy <id>`)**: 1 token per 7 days in a row at 100% (hold 2) to freeze today or rescue last night's broken streak until noon.
 - [x] **Live Prompt Countdown**: Ticking countdown to midnight visible in the terminal prompt.
 - [x] **Visual Task Heatmap in `ls`**: Dynamic color shift as deadlines approach.
 - [x] **Live HTOP Dashboard (`top`)**: Fullscreen live-updating progress monitor.
 - [x] **8-Bit Retro Audio FX**: Web Audio synthesizer chimes for completions and fails.
-- [ ] **Overcommitment Cap (Max 6 Tasks)**: Block adding excessive tasks in one day.
-- [x] **Shell Up/Down History & Tab Completion**: Terminal navigation ergonomics.
+- [x] **Overcommitment Cap (Max 6 Tasks)**: Block adding excessive tasks in one day. (`config max.tasks <n|off>`, `add ... --force`.)
+- [x] **Shell Up/Down History & Tab Completion**: Terminal navigation ergonomics. History is saved across reloads (last 100 commands).
+
+### Usability Additions (v2.5.0)
+- [x] **First-run welcome**: Short getting-started guide on the first visit; returning visitors get a 0.6 s boot instead of 3.5 s.
+- [x] **`help <command>`**: Detailed page with examples for each command; the overview adapts to narrow screens.
+- [x] **"Did you mean…?"**: Suggests the closest command for typos, and lists open task IDs when an ID isn't found.
+- [x] **`undo` (or `z`)**: Restores the last task or subtask removed with `rm` (same day).
+- [x] **Line editing**: Home/End, Ctrl+A/E, Ctrl+Left/Right, Delete, Ctrl+W / Alt+Backspace, Ctrl+U, Ctrl+K.
+- [x] **Mobile bar**: ← → ↑ ↓ keys that work, plus `ls`, `add`, `done`, `focus`, `undo`; `done`/`focus` offer open task IDs as one-tap buttons.
+- [x] **Accessibility**: Pinch-zoom allowed, `config fontsize <10-24>`, honours the OS "reduce motion" setting.
+
+### Motion & Visual Polish (v2.6.0, web app)
+- [x] **Line-by-line output**: Results print one line at a time (about 0.3 s at most) and each line fades in; pressing any key shows the rest at once.
+- [x] **Progress bar fill**: The bar in `ls` fills from empty whenever the numbers have changed.
+- [x] **Smooth cursor**: Soft fading blink instead of a hard on/off.
+- [x] **Screen fades**: `clear`, `focus` and `top` fade in.
+- [x] **Feedback**: Green edge glow on `done`, a bigger two-colour pulse when every task is done, a small shake on errors.
+- [x] **Mobile bar motion**: Buttons dip when pressed; task-ID buttons slide in.
+- [x] **`config animations on|off`**: Turns all of the above off (off by default when the OS asks for reduced motion).
+- [x] **`config retro on|off`**: Optional CRT look: scanlines, vignette, glowing text, faint flicker and a power-on effect. Off by default.
+
+### Code Structure (v2.7.0)
+- [x] **Web client split by topic**: `main.js` became 13 files in `js/` and `style.css` became 4 files in `css/`; behaviour unchanged.
+- [x] **Python engine as a package**: `main.py` (about 3,600 lines) became the `pytodo/` package (ansi, text, clock, storage, timeparse, deadlines, commands/, help, shell, dispatch). `main.py` is now a short entry point.
+- [x] **Dead code removed**: the old direct-table Supabase fallback (blocked by the database since the RPC lockdown).
+- [x] **Database files** moved to `db/`.
+
+### Accountability, Planning, Reminders & Review (v2.8.0)
+- [x] **Giveup (`giveup <id> [reason]`)**: Removes an open task or subtask, logs it in `history` as GAVE UP (with the reason), counts as unfinished for the day's streak. `revive H1` the same day undoes it.
+- [x] **No quiet `rm`**: open tasks for today can be deleted only in their first 5 minutes; after that `rm` asks you to type "I quit" (or points to `giveup`). Done tasks and tasks for later days are always deletable.
+- [x] **Ivy Lee cap (`config max.tasks`)**: 6 open tasks per day by default (1-50 or off); `add`/`revive` respect it, `--force` overrides. Routines and mercy carry-overs don't get blocked.
+- [x] **Mercy tokens (`freeze`, `mercy`)**: earned every 7 days in a row at 100%, hold 2. `freeze` protects today (the streak is kept, not grown, if the day ends unfinished). `mercy [H#]` restores last night's reset until 12:00 and can carry a task over. Both ask before spending.
+- [x] **New-day summary**: the first command of a day (or the web app at midnight) says what happened: tasks moved to history, streak result, tokens earned, routines added.
+- [x] **Routines (`routine add|ls|rm`)**: habits with optional time, estimate and days (`--days weekdays`, `mon,wed,fri`) that are added back every day; same task ID on every linked device so they don't duplicate.
+- [x] **Morning sprint (`plan`, `standup`)**: an interactive picker for today's top 3 (marked ►1-►3), offering a deadline for each; `plan 3 1 4` sets them directly. `standup` starts with yesterday's result.
+- [x] **Notes (`note`, `show`)**: links, commands and details on a task (≡ in `ls`); `show` lists everything about a task including focus time.
+- [x] **Focus sounds (`focus --noise brown|pink|white|tick`)**: generated with the Web Audio API, `n` toggles, `config focus.noise` sets a default. Focus time is saved on the task.
+- [x] **Stats (`stats [days]`, `retro`)**: contribution-style `░▒▓█` heatmap, tasks per day, completion, give-ups, planned vs. focused time; `retro` compares this week with last week and suggests one change.
+- [x] **Browser notifications (`config notifications on`)**: 15 minutes before each deadline and at 23:00 / 23:45 while tasks are open, through the service worker, while PyTodo is open (also in a background tab). A closed tab can't notify; that would need a push server.
+- [x] **Calendar file (`calendar` / `export ics`)**: timed tasks as events with an alarm 15 minutes before the deadline, for the phone's own calendar alarms. (A live WebCal / Google Calendar feed was not built: it would need a public URL per user.)
+- [x] **Email reminders (`config email`)**: confirmed address, deadline reminders and an end-of-day summary, sent by the `pytodo-email` Edge Function via Resend on a pg_cron schedule. Needs deploying (see `supabase/functions/pytodo-email/README.md`).
+- [x] **Sync of the new fields**: notes, top-3 rank, focus time and routine id travel in a `meta` column (`db/migrations/2026-11-27-task-meta-and-email.sql`); subtask deadlines/estimates are no longer dropped by the sync merge.
+- [x] **SRI hashes** on every CDN file in `index.html`.
 
 ---
 *(Edit or annotate this file directly, and let me know when you are ready to proceed with implementation!)*

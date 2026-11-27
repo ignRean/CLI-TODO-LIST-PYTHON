@@ -2,27 +2,43 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
   <title>PyTodo CLI</title>
   <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="favicon.ico" sizes="any" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
   <meta name="theme-color" content="#000000" />
   
+  <!-- Third-party files from the jsDelivr CDN. Each has an integrity (SRI) hash, so the browser
+       refuses a file that doesn't match byte for byte. When you change a version, recompute it:
+       curl -s <url> | openssl dgst -sha384 -binary | openssl base64 -A   (and update sw.js) -->
+
   <!-- Terminal Emulator Styles & Scripts -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/css/xterm.css" crossorigin="anonymous" />
-  <script src="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/lib/xterm.js" crossorigin="anonymous"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@xterm/addon-fit@0.10.0/lib/addon-fit.js" crossorigin="anonymous"></script>
-  
-  <!-- Client-Side WebAssembly Python Runtime -->
-  <script src="https://cdn.jsdelivr.net/pyodide/v0.26.2/full/pyodide.js" crossorigin="anonymous"></script>
-  
-  <!-- Supabase Cloud SDK -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" crossorigin="anonymous"></script>
-  
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/css/xterm.css"
+        integrity="sha384-8Xk9wy/gzEDUKrXtrmCFa2bBuK3BpjpDuL/p0SeKQX19Khl/M+lHOgD/CyYf7efP" crossorigin="anonymous" />
+  <script src="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/lib/xterm.js"
+          integrity="sha384-M169f14mRZOXm3hD/v2Ti0ThIT/RnAQagXA9nlE15yHAtrW19gdePJh/HaTzUOe/" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@xterm/addon-fit@0.10.0/lib/addon-fit.js"
+          integrity="sha384-iF+jqbuti4XlB64clWgFWYEscb+UnSRv3VgVikGYZu+otNFnSHr7y7NcKfBnGizn" crossorigin="anonymous"></script>
+
+  <!-- Client-Side WebAssembly Python Runtime (the loader; it fetches the rest of Pyodide itself) -->
+  <script src="https://cdn.jsdelivr.net/pyodide/v0.26.2/full/pyodide.js"
+          integrity="sha384-tVslJOEkg7nVRW3Y3/ReGX0NnonNrbcmt1R5qFbQXQdGa2chRkoJYHAjAsv3zoTq" crossorigin="anonymous"></script>
+
+  <!-- Supabase Cloud SDK (exact file, so the hash stays valid) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"
+          integrity="sha384-gnyZit14c5lnGcarmA166QQjjJXpucw25ogZXuwH3HxxY904zHkBqmxVpelsPorb" crossorigin="anonymous"></script>
+
+  <!-- App styles (effects.css last: its "animations off" rule must win) -->
+  <link rel="stylesheet" href="css/base.css?v=2.8.0" />
+  <link rel="stylesheet" href="css/boot.css?v=2.8.0" />
+  <link rel="stylesheet" href="css/mobile-bar.css?v=2.8.0" />
+  <link rel="stylesheet" href="css/effects.css?v=2.8.0" />
 </head>
 <body>
-  <div id="terminal-container">
-    <div id="terminal">
+  <div id="void-wrapper">
+    <div id="terminal-container">
+      <div id="terminal"></div>
       <div id="boot-loader">
         <pre class="boot-logo">
  ___       _____       _         ____ _     ___ 
@@ -32,23 +48,46 @@
 |_|    \__, ||_| \___/\__,_|\___/  \____|_____|___|
        |___/                                      </pre>
         <div class="boot-status">
-          <span class="boot-dot">●</span> PyTodo CLI v2.2.3<br />
-          <span class="boot-spinner">◐</span> <span id="boot-text">Booting WebAssembly Engine...</span>
+          <span class="boot-dot">●</span> PyTodo CLI v2.8.0<br />
+          <div id="boot-telemetry">
+            <div class="boot-line active" id="b-step-1"><span class="boot-spinner">◐</span> Initializing WebAssembly environment...</div>
+            <div class="boot-line" id="b-step-2">▹ Compiling Python 3.12 core engine...</div>
+            <div class="boot-line" id="b-step-3">▹ Mounting ephemeral state & storage...</div>
+            <div class="boot-line" id="b-step-4">▹ System ready. Launching shell...</div>
+          </div>
         </div>
       </div>
+      <div id="terminal-cushion" aria-hidden="true"></div>
+      <nav id="mobile-bar" aria-label="Terminal Quick Keys" role="toolbar">
+        <button type="button" class="m-key m-narrow" data-key="left" aria-label="Cursor left">←</button>
+        <button type="button" class="m-key m-narrow" data-key="right" aria-label="Cursor right">→</button>
+        <button type="button" class="m-key m-narrow" data-key="up" aria-label="Previous command">↑</button>
+        <button type="button" class="m-key m-narrow" data-key="down" aria-label="Next command">↓</button>
+        <button type="button" class="m-key" data-cmd="ls">ls</button>
+        <button type="button" class="m-key" data-cmd="add ">add</button>
+        <button type="button" class="m-key" data-cmd="done " data-pick="1">done</button>
+        <button type="button" class="m-key" data-cmd="focus " data-pick="1">focus</button>
+        <button type="button" class="m-key" data-cmd="undo">undo</button>
+      </nav>
     </div>
-    <div id="terminal-cushion" aria-hidden="true"></div>
-    <nav id="mobile-bar" aria-label="Terminal Quick Keys" role="toolbar">
-      <button type="button" class="m-key" data-key="tab">Tab</button>
-      <button type="button" class="m-key" data-key="esc">Esc</button>
-      <button type="button" class="m-key" data-key="up">↑</button>
-      <button type="button" class="m-key" data-key="down">↓</button>
-      <button type="button" class="m-key" data-cmd="ls">ls</button>
-      <button type="button" class="m-key" data-cmd="done ">done</button>
-      <button type="button" class="m-key" data-cmd="add ">add</button>
-      <button type="button" class="m-key" data-cmd="clear">clear</button>
-    </nav>
   </div>
-  <script src="main.js?v=2.2.6"></script>
+  <!-- Python engine files (generated by scripts/build_bundle.py) -->
+  <script src="py_bundle.js"></script>
+
+  <!-- Web client, in load order: later files use what earlier ones define -->
+  <script src="js/config.js?v=2.8.0"></script>
+  <script src="js/themes.js?v=2.8.0"></script>
+  <script src="js/state.js?v=2.8.0"></script>
+  <script src="js/effects.js?v=2.8.0"></script>
+  <script src="js/terminal.js?v=2.8.0"></script>
+  <script src="js/audio.js?v=2.8.0"></script>
+  <script src="js/bridge.js?v=2.8.0"></script>
+  <script src="js/prompt.js?v=2.8.0"></script>
+  <script src="js/background.js?v=2.8.0"></script>
+  <script src="js/notify.js?v=2.8.0"></script>
+  <script src="js/modes.js?v=2.8.0"></script>
+  <script src="js/input.js?v=2.8.0"></script>
+  <script src="js/mobile-bar.js?v=2.8.0"></script>
+  <script src="js/boot.js?v=2.8.0"></script>
 </body>
 </html>

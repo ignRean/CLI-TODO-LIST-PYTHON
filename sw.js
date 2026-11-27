@@ -1,21 +1,34 @@
-const CACHE_NAME = "pytodo-v2.2.5";
+// Bump this on every release so returning users get the new files.
+const CACHE_NAME = "pytodo-v2.8.0";
 
 // Compute dynamic base path for subdirectory / GitHub Pages compatibility
 const BASE_PATH = self.location.pathname.replace(/\/sw\.js$/, "/");
 
-// Tier 1: Core application shell (< 350 KB total)
+// Web client files (keep in sync with the <link>/<script> tags in index.html)
+const APP_STYLES = ["base", "boot", "mobile-bar", "effects"].map((n) => `css/${n}.css`);
+const APP_SCRIPTS = [
+  "config", "themes", "state", "effects", "terminal", "audio", "bridge",
+  "prompt", "background", "notify", "modes", "input", "mobile-bar", "boot"
+].map((n) => `js/${n}.js`);
+
+// Tier 1: Core application shell (< 400 KB total).
+// The Python sources aren't listed one by one: py_bundle.js contains all of them, and
+// js/boot.js falls back to it when the separate .py files can't be fetched (offline).
 const CORE_SHELL = [
   BASE_PATH,
   BASE_PATH + "index.html",
-  BASE_PATH + "style.css",
-  BASE_PATH + "main.js",
-  BASE_PATH + "main.py",
+  ...APP_STYLES.map((p) => BASE_PATH + p),
+  ...APP_SCRIPTS.map((p) => BASE_PATH + p),
+  BASE_PATH + "py_bundle.js",
+  BASE_PATH + "favicon.ico",
+  BASE_PATH + "icon-192.png",
+  BASE_PATH + "icon-512.png",
   BASE_PATH + "manifest.json",
   "https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/css/xterm.css",
   "https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/lib/xterm.js",
   "https://cdn.jsdelivr.net/npm/@xterm/addon-fit@0.10.0/lib/addon-fit.js",
   "https://cdn.jsdelivr.net/pyodide/v0.26.2/full/pyodide.js",
-  "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"
+  "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"
 ];
 
 // Tier 2: Heavy WebAssembly binaries (streamed resiliently in background)
@@ -119,6 +132,22 @@ self.addEventListener("fetch", (event) => {
           })
           .catch(() => cached || new Response("Offline resource unavailable", { status: 503 }))
       );
+    })
+  );
+});
+
+// Tapping a reminder notification (js/notify.js) brings PyTodo to the front, or opens it
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windows) => {
+      for (const client of windows) {
+        if (client.url.startsWith(self.location.origin + BASE_PATH) && "focus" in client) {
+          return client.focus();
+        }
+      }
+      if (self.clients.openWindow) return self.clients.openWindow(BASE_PATH);
+      return undefined;
     })
   );
 });

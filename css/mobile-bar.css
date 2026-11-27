@@ -1,0 +1,100 @@
+/* PyTodo web client: css/mobile-bar.css
+   The quick-key bar on phones: layout, buttons, ID picker, press and slide-in motion. */
+
+/* Mobile Quick-Key Accessory Bar */
+#mobile-bar {
+  display: none;
+  flex: 0 0 auto;
+  height: calc(42px + env(safe-area-inset-bottom, 0px));
+  width: 100%;
+  background-color: var(--bar-bg);
+  border-top: 1px solid var(--bar-border);
+  padding: 2px 4px calc(2px + env(safe-area-inset-bottom, 0px)) 4px;
+  gap: 4px;
+  align-items: center;
+  overflow-x: auto;
+  white-space: nowrap;
+  -webkit-overflow-scrolling: touch;
+  user-select: none;
+  z-index: 10;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+/* Show mobile bar on touch devices or screens <= 768px */
+@media (pointer: coarse), (max-width: 768px) {
+  #mobile-bar {
+    display: flex;
+  }
+}
+
+/* Hide mobile bar strictly on fine desktop pointers when viewport > 768px */
+@media (hover: hover) and (pointer: fine) and (min-width: 769px) {
+  #mobile-bar {
+    display: none !important;
+  }
+}
+
+.m-key {
+  flex: 1 0 auto;
+  min-width: 44px;
+  height: 36px;
+  background-color: var(--key-bg);
+  color: var(--key-text);
+  border: 1px solid var(--key-border);
+  border-radius: 4px;
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 12px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 0.1s, border-color 0.1s, color 0.1s, transform 0.08s ease-out;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Pressed: highlight and dip slightly */
+.m-key:active {
+  background-color: var(--key-active-bg);
+  border-color: var(--key-active-border);
+  color: #ffffff;
+  transform: scale(0.93);
+}
+
+/* Arrow keys: narrower so the whole bar fits on a 375px-wide phone */
+.m-key.m-narrow {
+  min-width: 32px;
+  font-size: 14px;
+}
+
+/* One-tap task ID buttons shown after tapping 'done' / 'focus' */
+.m-key.m-id {
+  border-color: var(--key-active-border);
+  font-weight: 700;
+}
+
+.m-label {
+  flex: 0 0 auto;
+  padding: 0 4px;
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 12px;
+  color: var(--key-text);
+  opacity: 0.7;
+}
+
+@media (pointer: coarse), (max-width: 768px) {
+  .m-key {
+    min-width: 40px;
+  }
+}
+
+/* ID picker buttons slide in one after another (delays are set in js/mobile-bar.js) */
+@keyframes pytodo-slide-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.m-slide {
+  animation: pytodo-slide-in 180ms ease-out both;
+}

@@ -1,0 +1,84 @@
+/* PyTodo web client: css/boot.css
+   The boot screen shown while Python loads. */
+
+/* Pre-boot Staged Terminal Telemetry in the Void */
+#boot-loader {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 24px;
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  color: #f0f6fc;
+  background-color: var(--term-bg);
+  z-index: 20;
+  user-select: none;
+  transition: opacity 0.35s ease, visibility 0.35s ease, background-color 0.15s ease;
+}
+
+#boot-loader.fade-out {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.boot-logo {
+  color: #3fb950;
+  font-size: 11px;
+  line-height: 1.15;
+  margin-bottom: 12px;
+  white-space: pre;
+  overflow-x: hidden;
+}
+
+.boot-status {
+  font-size: 13px;
+  line-height: 1.6;
+  color: #a0a6b0;
+  width: 100%;
+}
+
+#boot-telemetry {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.boot-line {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #484f58;
+  transition: color 0.2s ease;
+  font-family: inherit;
+}
+
+.boot-line.active {
+  color: #f2cc60;
+  font-weight: 500;
+}
+
+.boot-line.done {
+  color: #3fb950;
+}
+
+.boot-dot {
+  color: #3fb950;
+  font-weight: bold;
+}
+
+.boot-spinner {
+  color: #f2cc60;
+  display: inline-block;
+  animation: spin 1s steps(4) infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}

@@ -46,21 +46,9 @@ drop policy if exists "Public account access by pairing key" on public.todo_acco
 drop policy if exists "Public task access by pairing key" on public.todos;
 drop policy if exists "Public tombstone access by pairing key" on public.todo_tombstones;
 
--- Strict tenant-isolated policies requiring pairing_code
-create policy "Tenant isolation for todo_accounts"
-  on public.todo_accounts for all
-  using (pairing_code is not null and length(pairing_code) between 6 and 8)
-  with check (pairing_code is not null and length(pairing_code) between 6 and 8);
-
-create policy "Tenant isolation for todos"
-  on public.todos for all
-  using (pairing_code is not null and length(pairing_code) between 6 and 8)
-  with check (pairing_code is not null and length(pairing_code) between 6 and 8);
-
-create policy "Tenant isolation for tombstones"
-  on public.todo_tombstones for all
-  using (pairing_code is not null and length(pairing_code) between 6 and 8)
-  with check (pairing_code is not null and length(pairing_code) between 6 and 8);
+-- No policies are created on purpose: with RLS on and no policies, the public
+-- key cannot read or write these tables directly. Access goes through the
+-- RPC functions in migrations/2026-11-11-lockdown-rpc.sql.
 
 -- 5. Additive Columns: Discipline Streak, Themes, Retention, and Overdue History
 alter table public.todo_accounts
@@ -73,3 +61,11 @@ alter table public.todo_accounts
 
 alter table public.todos
   add column if not exists deleted_at timestamptz;
+
+-- 6. SECURITY: after creating the tables above, run
+--    migrations/2026-11-11-lockdown-rpc.sql
+--    It removes direct table access for the public key and replaces it with
+--    RPC functions that only read/write rows for the pairing code supplied.
+--
+-- 7. v2.8: then run migrations/2026-11-27-task-meta-and-email.sql
+--    (syncs notes / top-3 / focus time, and adds the optional email reminders).

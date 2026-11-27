@@ -287,6 +287,12 @@ class TestCommandParsingAndErrorHandling(BasePyTodoTest):
 # ---------------------------------------------------------
 
 class TestTaskAdditionDueAndDuration(BasePyTodoTest):
+    def setUp(self):
+        super().setUp()
+        # These tests add a dozen tasks to check time parsing, more than the daily
+        # open-task limit (6 by default since v2.8). The limit has its own tests.
+        mock_win.localStorage.setItem("py_todo_max_tasks", "off")
+
     def test_varied_due_times(self):
         cases = [
             ("18:30", "18:30"),
@@ -760,7 +766,7 @@ class TestDevicePairingAndLink(BasePyTodoTest):
 
         code = get_pairing_code()
         self.assertIsNotNone(code)
-        self.assertTrue(re.match(r'^[A-Z0-9]{6}$', code), f"Generated code '{code}' must be 6 Base32 alphanumeric characters")
+        self.assertTrue(re.match(r'^[A-Z0-9]{8}$', code), f"Generated code '{code}' must be 8 Base32 alphanumeric characters")
 
         # Status should now reflect the pairing key
         st = self.run_cmd('link status')
@@ -1099,7 +1105,7 @@ class TestTabAutocompletions(BasePyTodoTest):
         self.assertIn("focus.step", suggs1)
 
         suggs2 = json.loads(get_autocomplete_suggestions("config foc"))
-        self.assertEqual(suggs2, ["focus.step"])
+        self.assertEqual(suggs2, ["focus.step", "focus.noise"])
 
     def test_task_and_subtask_id_completion(self):
         self.run_cmd('add "Task 1" -s "Sub A" -s "Sub B"')

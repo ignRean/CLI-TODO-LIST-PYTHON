@@ -112,7 +112,7 @@ def test_base32_pairing_architecture():
     b32_alphabet = set("23456789ABCDEFGHJKMNPQRSTUVWXYZ")
     for _ in range(1000):
         c = main.generate_unique_pairing_code()
-        assert len(c) == 6, f"Invalid code length: {len(c)}"
+        assert len(c) == 8, f"Invalid code length: {len(c)}"
         assert set(c).issubset(b32_alphabet), f"Invalid characters in code {c}"
         # Ambiguous characters must NEVER appear
         assert "0" not in c, f"Ambiguous '0' found in {c}"
@@ -134,7 +134,7 @@ def test_base32_pairing_architecture():
     res_gen = asyncio.run(main.cli_link(["generate"]))
     assert "Pairing key generated:" in res_gen
     active_code = main.get_pairing_code()
-    assert len(active_code) == 6
+    assert len(active_code) == 8
     assert set(active_code).issubset(b32_alphabet)
     print(f"  ✔ Generated pairing key: {active_code}")
 

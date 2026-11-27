@@ -1,0 +1,127 @@
+/* PyTodo web client: css/base.css
+   Page layout: colours, reset, the centred terminal box, terminal sizing on phones. */
+
+:root {
+  --term-bg: #000000;
+  --term-fg: #f0f6fc;
+  --bar-bg: #010409;
+  --bar-border: #21262d;
+  --key-bg: #0d1117;
+  --key-border: #30363d;
+  --key-text: #f0f6fc;
+  --key-active-bg: #1f6feb;
+  --key-active-border: #58a6ff;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+::-webkit-scrollbar,
+*::-webkit-scrollbar,
+.xterm .xterm-viewport::-webkit-scrollbar,
+.xterm-viewport::-webkit-scrollbar {
+  display: none !important;
+  width: 0px !important;
+  height: 0px !important;
+  background: transparent !important;
+  -webkit-appearance: none !important;
+}
+
+.xterm .xterm-viewport,
+.xterm-viewport {
+  overflow-y: hidden !important;
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  scrollbar-width: none !important;
+  background-color: var(--term-bg);
+  touch-action: manipulation;
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior: none;
+  transition: background-color 0.15s ease;
+}
+
+#void-wrapper {
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background-color: var(--term-bg);
+  overflow: hidden;
+  position: relative;
+  transition: background-color 0.15s ease;
+}
+
+#terminal-container {
+  width: min(960px, 72vw);
+  height: min(680px, 72vh);
+  display: flex;
+  flex-direction: column;
+  background-color: var(--term-bg);
+  position: relative;
+  overflow: hidden;
+  border: none;
+  box-shadow: none;
+  transition: background-color 0.15s ease, width 0.2s ease, height 0.2s ease;
+}
+
+@media (max-width: 768px) {
+  #terminal-container {
+    width: 100% !important;
+    height: 100% !important;
+    height: 100dvh !important;
+  }
+}
+
+#terminal {
+  flex: 1 1 0px;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  padding: 6px;
+  overflow: hidden;
+  background-color: var(--term-bg);
+  transition: background-color 0.15s ease;
+}
+
+/* Adaptive Dynamic Terminal Cushion:
+   Desktop: 0px (full character row density).
+   Mobile / Touch: 24px clearance elevating prompt above #mobile-bar.
+   Virtual Keyboard Active: 40px clearance above onscreen soft keyboard.
+*/
+#terminal-cushion {
+  flex: 0 0 0px;
+  width: 100%;
+  background-color: var(--term-bg);
+  transition: flex-basis 0.15s ease, background-color 0.15s ease;
+}
+
+@media (pointer: coarse), (max-width: 768px) {
+  #terminal-cushion {
+    flex: 0 0 24px;
+  }
+}
+
+body.keyboard-active #terminal-cushion {
+  flex: 0 0 40px !important;
+}
+
+/* Stop iOS Safari zooming in when the terminal's hidden input gets focus
+   (it zooms on inputs under 16px; the textarea is invisible so its size doesn't show) */
+.xterm .xterm-helper-textarea {
+  font-size: 16px !important;
+}

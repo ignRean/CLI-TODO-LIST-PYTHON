@@ -98,6 +98,30 @@ class MockPyTodoBridge:
     def downloadJSON(self, filename, content):
         self.downloads.append((filename, content))
 
+    # Cloud methods, mirroring js/bridge.js (which calls the Supabase RPC functions).
+    # They work on the in-memory mock_sb database below and return JSON strings like the real bridge.
+    async def supabaseInsertAccount(self, candidate):
+        await mock_sb.from_("todo_accounts").insert({"pairing_code": candidate}).execute()
+        return json.dumps({"error": None})
+
+    async def supabaseCheckAccount(self, code):
+        res = await mock_sb.from_("todo_accounts").select("pairing_code").eq("pairing_code", code).execute()
+        return json.dumps({"data": res.data or [], "error": None})
+
+    async def supabaseDeleteTombstones(self, pairing_code, tombstones_json):
+        ids = json.loads(tombstones_json)
+        await mock_sb.from_("todos").delete().eq("pairing_code", pairing_code).in_("id", ids).execute()
+        return json.dumps({"error": None})
+
+    async def supabaseFetchTodos(self, pairing_code, today_date):
+        res = await mock_sb.from_("todos").select("*").eq("pairing_code", pairing_code).gte("task_date", today_date).execute()
+        return json.dumps({"data": res.data or [], "error": None})
+
+    async def supabaseUpsertTodos(self, payload_json):
+        rows = json.loads(payload_json)
+        await mock_sb.from_("todos").upsert(rows).execute()
+        return json.dumps({"error": None})
+
 
 class MockDate:
     def __init__(self):
@@ -454,7 +478,7 @@ class TestAuditFixes(unittest.TestCase):
         cli_add(["Critical", "Task", "--due", "18:00", "-s", "Sub 1"])
         dumped = cli_export(["json"])
         parsed = json.loads(dumped)
-        self.assertEqual(parsed["version"], "2.2.5")
+        self.assertEqual(parsed["version"], "2.8.0")
         self.assertEqual(len(parsed["todos"]), 1)
         self.assertEqual(parsed["todos"][0]["title"], "Critical Task")
 
