@@ -740,14 +740,21 @@ def test_email_when_server_is_not_migrated():
 # --- sync of the new fields ---
 
 class FakeCloud:
+    """The server: rows per pairing code, like the RPC functions."""
+
     def __init__(self):
         self.rows = {}
 
     async def supabaseDeleteTombstones(self, code, ids):
+        for i in json.loads(ids):
+            row = self.rows.get(i)
+            if row is not None and row.get("pairing_code", code) == code:
+                del self.rows[i]
         return json.dumps({"error": None})
 
     async def supabaseFetchTodos(self, code, since):
-        return json.dumps({"data": list(self.rows.values()), "error": None})
+        rows = [r for r in self.rows.values() if r.get("pairing_code", code) == code and r.get("task_date", since) >= since]
+        return json.dumps({"data": rows, "error": None})
 
     async def supabaseUpsertTodos(self, payload):
         for r in json.loads(payload):
@@ -795,6 +802,105 @@ def test_sync_pulls_meta_into_new_tasks():
     t = next(t for t in todos() if t["uuid"] == "remote-1")
     assert t["notes"] == ["link"] and t["mit"] == 2 and t["focus_sec"] == 120
     assert "evil" not in t
+
+
+# --- deleting on one device removes the task on the others ---
+
+def _two_devices():
+    """(cloud, device A storage, device B storage, switch(to)) sharing one key."""
+    cloud = _attach_cloud()
+    a, b = window.localStorage, Storage()
+
+    def use(store):
+        window.localStorage = store
+
+    use(b)
+    main.set_pairing_code("ABCD2345")
+    use(a)
+    return cloud, a, b, use
+
+
+def sync():
+    return main.sanitize_text(asyncio.run(main.cli_sync([])))
+
+
+def test_deleting_on_one_device_removes_it_on_the_other():
+    cloud, a, b, use = _two_devices()
+    run("add Shared task")
+    run("add Keep me")
+    sync()
+    use(b)
+    sync()
+    assert sorted(t["title"] for t in todos()) == ["Keep me", "Shared task"]
+    use(a)
+    shared = next(t["id"] for t in todos() if t["title"] == "Shared task")
+    assert "Task deleted" in run(f"rm {shared}")
+    sync()
+    assert all(r["title"] != "Shared task" for r in cloud.rows.values())
+    use(b)
+    out = sync()
+    assert "1 deleted on another device" in out
+    assert [t["title"] for t in todos()] == ["Keep me"]
+    sync()
+    assert [r["title"] for r in cloud.rows.values()] == ["Keep me"]  # not pushed back
+
+
+def test_given_up_task_also_disappears_from_other_devices():
+    cloud, a, b, use = _two_devices()
+    run("add Hard thing")
+    sync()
+    use(b)
+    sync()
+    use(a)
+    run("giveup 1")
+    sync()
+    use(b)
+    sync()
+    assert todos() == []
+
+
+def test_unsynced_edit_on_the_other_device_wins_over_a_delete():
+    cloud, a, b, use = _two_devices()
+    run("add Shared task")
+    sync()
+    use(b)
+    sync()
+    run("note 1 edited while offline")  # B changes it without syncing
+    use(a)
+    run("rm 1")
+    sync()
+    use(b)
+    sync()
+    assert [t["title"] for t in todos()] == ["Shared task"]
+    assert any(r["title"] == "Shared task" for r in cloud.rows.values())  # B uploaded it again
+
+
+def test_nothing_is_removed_without_a_real_answer_from_the_server():
+    cloud, a, b, use = _two_devices()
+    run("add Task")
+    sync()
+
+    async def broken_fetch(code, since):
+        return json.dumps({"data": None, "error": None})
+
+    bridge().supabaseFetchTodos = broken_fetch
+    sync()
+    assert [t["title"] for t in todos()] == ["Task"]
+    del bridge().supabaseFetchTodos
+    sync()
+    assert [t["title"] for t in todos()] == ["Task"]
+
+
+def test_linking_to_another_key_keeps_and_uploads_local_tasks():
+    cloud = _attach_cloud()
+    run("add Mine")
+    sync()
+    bridge().supabaseCheckAccount = None
+    del bridge().supabaseCheckAccount
+    out = main.sanitize_text(asyncio.run(main.cli_link(["ZZZZ2345"])))
+    assert "Successfully linked" in out and "deleted" not in out
+    assert [t["title"] for t in todos()] == ["Mine"]
+    assert any(r["pairing_code"] == "ZZZZ2345" and r["title"] == "Mine" for r in cloud.rows.values())
 
 
 # --- backups ---

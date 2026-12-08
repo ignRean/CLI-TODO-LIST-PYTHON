@@ -157,7 +157,17 @@ async def cli_link(args):
             runtime.window.PyTodoBridge.setPairingCode(code)
         except Exception:
             pass
-            
+
+        # This device's tasks join the new key: upload them instead of treating them as
+        # synced (sync would otherwise read "not on the server" as "deleted elsewhere").
+        todos = get_local_todos()
+        if todos:
+            for t in todos:
+                if t.get("pairing_code") != code:
+                    t["pairing_code"] = code
+                    t["synced"] = False
+            save_local_todos(todos)
+
         # Immediate pull and merge
         sync_res = await cli_sync([])
         return f"{C_GREEN}[✔] Successfully linked to key {C_CYAN}{code}{C_RESET}.\n{sync_res}"
@@ -197,11 +207,13 @@ async def cli_sync(args):
 
         # 2. Pull Remote Records for pairing_code & today (filtering out tombstones)
         remote_rows = []
+        fetched = False  # True only when the server really answered with its list of tasks
         if hasattr(runtime.window, "PyTodoBridge") and hasattr(runtime.window.PyTodoBridge, "supabaseFetchTodos"):
             raw = await runtime.window.PyTodoBridge.supabaseFetchTodos(pairing_code, today_date)
             res = json.loads(str(raw)) if raw else {}
             if res.get("error"):
                 raise Exception(res["error"])
+            fetched = isinstance(res.get("data"), list)
             remote_rows = res.get("data") or []
 
         if tombstones:
@@ -376,6 +388,23 @@ async def cli_sync(args):
                     else:
                         loc["synced"] = True
 
+        # 3b. Deleted on another device: a task this device has synced before (and hasn't
+        # changed since) that the server no longer has was deleted elsewhere, so drop it here
+        # too. Only after a real fetch; unsynced local edits always win and get pushed again.
+        removed_keys = set()
+        if fetched:
+            remote_ids = {str(r["id"]) for r in remote_rows}
+            kept = []
+            for t in todos:
+                key = str(t.get("uuid") or t["id"])
+                if (t.get("synced") and key not in remote_ids
+                        and str(t.get("task_date") or today_date) >= today_date
+                        and (t.get("pairing_code") or pairing_code) == pairing_code):
+                    removed_keys.add(key)
+                    continue
+                kept.append(t)
+            todos = kept
+
         # Concurrency safety: Re-read local storage to avoid discarding in-flight additions and in-flight edits
         fresh_local = get_local_todos()
         fresh_map = {f.get("uuid") or f["id"]: f for f in fresh_local}
@@ -384,6 +413,8 @@ async def cli_sync(args):
 
         for f_key, f_task in fresh_map.items():
             if f_key in tombstone_set:
+                continue
+            if str(f_key) in removed_keys and f_task.get("synced"):
                 continue
             if f_key not in current_keys:
                 todos.append(f_task)
@@ -422,16 +453,18 @@ async def cli_sync(args):
                     raise Exception(res["error"])
                 for item in dirty:
                     item["synced"] = True
+                    item["pairing_code"] = pairing_code
 
         merged_todos = todos
         save_local_todos(merged_todos)
-        
+
         try:
             runtime.window.PyTodoBridge.setSyncStatus("SYNCED")
         except Exception:
             pass
-            
-        return f"{C_GREEN}[✔] Cloud synchronization complete.{C_RESET} ({len(merged_todos)} tasks synced)"
+
+        gone = f", {len(removed_keys)} deleted on another device" if removed_keys else ""
+        return f"{C_GREEN}[✔] Cloud synchronization complete.{C_RESET} ({len(merged_todos)} tasks synced{gone})"
     except Exception as err:
         try:
             runtime.window.PyTodoBridge.setSyncStatus("OFFLINE")
