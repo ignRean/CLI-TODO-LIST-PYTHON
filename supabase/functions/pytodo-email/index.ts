@@ -1,6 +1,7 @@
 // PyTodo email reminders: Supabase Edge Function (Deno). See README.md in this folder.
 //
-// POST  (from pg_cron every minute, with the x-pytodo-cron-secret header)
+// POST  (from pg_cron every minute, with the x-pytodo-cron-secret header; the secret lives
+//       only in the database's Vault, and pytodo_cron_secret_ok() checks it)
 //       -> asks pytodo_email_outbox() what's due and sends it through Resend.
 // POST  ?unsubscribe=<token>  (one-click unsubscribe from mail apps, RFC 8058)
 // GET   ?unsubscribe=<token>  -> redirects to the app, which asks you to confirm.
@@ -10,7 +11,6 @@ const SUPABASE_URL = (Deno.env.get("SUPABASE_URL") ?? "").replace(/\/+$/, "");
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY") ?? "";
 const EMAIL_FROM = Deno.env.get("PYTODO_EMAIL_FROM") ?? ""; // e.g. "PyTodo <reminders@yourdomain.com>"
-const CRON_SECRET = Deno.env.get("PYTODO_CRON_SECRET") ?? "";
 const APP_URL = (Deno.env.get("PYTODO_APP_URL") ?? "https://pytodo.netlify.app").replace(/\/+$/, "");
 const FUNCTION_URL = `${SUPABASE_URL}/functions/v1/pytodo-email`;
 const TOKEN_RE = /^[0-9a-f]{64}$/;
@@ -25,14 +25,6 @@ async function rpc(fn: string, params: Record<string, unknown>): Promise<unknown
   });
   if (!res.ok) throw new Error(`${fn}: HTTP ${res.status} ${await res.text()}`);
   return await res.json();
-}
-
-function sameSecret(given: string, expected: string): boolean {
-  const a = new TextEncoder().encode(given);
-  const b = new TextEncoder().encode(expected);
-  let diff = a.length ^ b.length;
-  for (let i = 0; i < Math.max(a.length, b.length); i++) diff |= (a[i] ?? 0) ^ (b[i] ?? 0);
-  return diff === 0 && expected.length > 0;
 }
 
 async function sendEmail(msg: { to: string; subject: string; text: string; html: string }, oneClickUrl: string) {
@@ -72,10 +64,11 @@ Deno.serve(async (req: Request) => {
   }
 
   if (req.method !== "POST") return new Response("Not found", { status: 404 });
-  if (!sameSecret(req.headers.get("x-pytodo-cron-secret") ?? "", CRON_SECRET)) {
-    return new Response("Unauthorized", { status: 401 });
-  }
-  if (!SUPABASE_URL || !SERVICE_KEY || !RESEND_API_KEY || !EMAIL_FROM) {
+  if (!SUPABASE_URL || !SERVICE_KEY) return new Response("Not configured", { status: 500 });
+  const secret = req.headers.get("x-pytodo-cron-secret") ?? "";
+  const allowed = secret.length >= 32 && (await rpc("pytodo_cron_secret_ok", { p_secret: secret }).catch(() => false)) === true;
+  if (!allowed) return new Response("Unauthorized", { status: 401 });
+  if (!RESEND_API_KEY || !EMAIL_FROM) {
     return new Response("Not configured: set RESEND_API_KEY and PYTODO_EMAIL_FROM (see README.md)", { status: 500 });
   }
 

@@ -474,21 +474,4 @@ grant execute on function public.pytodo_email_unsubscribe(text)                 
 
 commit;
 
--- ---------------------------------------------------------------------------
--- SCHEDULE (run once, after deploying the Edge Function; see its README):
---   1. Dashboard -> Database -> Extensions: enable pg_cron and pg_net.
---   2. Store the shared secret you also set as PYTODO_CRON_SECRET for the function:
---        select vault.create_secret('<long random string>', 'pytodo_cron_secret');
---   3. Call the function every minute:
---        select cron.schedule('pytodo-email-reminders', '* * * * *', $job$
---          select net.http_post(
---            url := 'https://<your-project-ref>.supabase.co/functions/v1/pytodo-email',
---            headers := jsonb_build_object(
---              'Content-Type', 'application/json',
---              'x-pytodo-cron-secret',
---              (select decrypted_secret from vault.decrypted_secrets where name = 'pytodo_cron_secret')),
---            body := '{}'::jsonb,
---            timeout_milliseconds := 20000);
---        $job$);
---   To stop: select cron.unschedule('pytodo-email-reminders');
--- ---------------------------------------------------------------------------
+-- SCHEDULE: run db/migrations/2026-12-09-email-schedule.sql after deploying the function.

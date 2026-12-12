@@ -191,14 +191,16 @@ Adding a new `js/` or `css/` file? Add it to `index.html` and to the file lists 
 ## 🔐 Cloud Sync Setup (Supabase)
 
 1. In the Supabase SQL editor, run `db/schema.sql`, then `db/migrations/2026-11-11-lockdown-rpc.sql`,
-   then `db/migrations/2026-11-27-task-meta-and-email.sql`.
+   then `db/migrations/2026-11-27-task-meta-and-email.sql`
+   (and `db/migrations/2026-12-09-email-schedule.sql` if you use email reminders).
 2. The migrations block direct table access with the public key. The app reads and
    writes only through RPC functions that are scoped to a single pairing code, so
    one user can't read or change another user's tasks.
 3. Put the project's URL and publishable key in `js/config.js` (web) and
    `pytodo/local_runtime.py` (terminal; or set `PYTODO_SUPABASE_URL` / `PYTODO_SUPABASE_KEY`).
 4. Optional, email reminders: deploy `supabase/functions/pytodo-email` and schedule it
-   (steps in [its README](supabase/functions/pytodo-email/README.md)).
+   (steps in [its README](supabase/functions/pytodo-email/README.md)). With Resend's shared test
+   sender, only the Resend account's own address gets emails; verify a domain to send to others.
 
 The CDN scripts in `index.html` carry SRI `integrity` hashes. If you change a library version,
 recompute its hash (the command is in the comment above them) and update the URL in `sw.js` too.

@@ -1,5 +1,5 @@
 // Bump this on every release so returning users get the new files.
-const CACHE_NAME = "pytodo-v2.8.0";
+const CACHE_NAME = "pytodo-v2.8.1";
 
 // Compute dynamic base path for subdirectory / GitHub Pages compatibility
 const BASE_PATH = self.location.pathname.replace(/\/sw\.js$/, "/");

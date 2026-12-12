@@ -68,4 +68,5 @@ alter table public.todos
 --    RPC functions that only read/write rows for the pairing code supplied.
 --
 -- 7. v2.8: then run migrations/2026-11-27-task-meta-and-email.sql
---    (syncs notes / top-3 / focus time, and adds the optional email reminders).
+--    (syncs notes / top-3 / focus time, and adds the optional email reminders),
+--    and for email reminders migrations/2026-12-09-email-schedule.sql.
