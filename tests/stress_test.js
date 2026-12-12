@@ -1,4 +1,5 @@
-const { chromium } = require("C:/Users/rehaa/AppData/Roaming/npm/node_modules/@playwright/cli/node_modules/playwright-core");
+// Needs playwright-core: `npm i -D playwright-core`, or set PLAYWRIGHT_CORE to the path of a global install.
+const { chromium } = require(process.env.PLAYWRIGHT_CORE || "playwright-core");
 const fs = require("fs");
 const path = require("path");
 

@@ -18,10 +18,10 @@ Additionally, the boot sequence was restructured to enforce a guaranteed **3.5-s
 
 | Component | Target File | Nature of Change |
 | :--- | :--- | :--- |
-| **HTML Shell** | [`github-upload/index.html`](file:///c:/Users/rehaa/OneDrive/Desktop/Projects/CLI-TODO-LIST/github-upload/index.html) | Added `#void-wrapper`, preserved `#boot-loader` as an overlay over the xterm canvas, and added staged `#boot-telemetry` step elements. |
-| **Void Styling** | [`github-upload/style.css`](file:///c:/Users/rehaa/OneDrive/Desktop/Projects/CLI-TODO-LIST/github-upload/style.css) | Flex-centered `#terminal-container` with desktop bounds `min(960px, 72vw) × min(680px, 72vh)`, `border: none`, `box-shadow: none`, and fluid `width: 100%` on mobile breakpoint. Added bootloader fade-out transition. |
-| **Frontend Logic** | [`github-upload/main.js`](file:///c:/Users/rehaa/OneDrive/Desktop/Projects/CLI-TODO-LIST/github-upload/main.js) | Implemented `updateBootStep()` helper, concurrent `Promise.all([engineBootPromise, timerPromise(3500)])` barrier, synthesized `"boot"` sound type in `playTone()`, and decoupled visualViewport resizing between desktop and mobile. |
-| **Verification Suite** | [`github-upload/tests/verify_void_ui.js`](file:///c:/Users/rehaa/OneDrive/Desktop/Projects/CLI-TODO-LIST/github-upload/tests/verify_void_ui.js) | Automated Playwright test verifying desktop centering delta (0.00px), 3.5s minimum duration assertion, borderless invariant, and mobile fluid expansion. |
+| **HTML Shell** | [`index.html`](../../index.html) | Added `#void-wrapper`, preserved `#boot-loader` as an overlay over the xterm canvas, and added staged `#boot-telemetry` step elements. |
+| **Void Styling** | `style.css` (now `css/`) | Flex-centered `#terminal-container` with desktop bounds `min(960px, 72vw) × min(680px, 72vh)`, `border: none`, `box-shadow: none`, and fluid `width: 100%` on mobile breakpoint. Added bootloader fade-out transition. |
+| **Frontend Logic** | `main.js` (now `js/`) | Implemented `updateBootStep()` helper, concurrent `Promise.all([engineBootPromise, timerPromise(3500)])` barrier, synthesized `"boot"` sound type in `playTone()`, and decoupled visualViewport resizing between desktop and mobile. |
+| **Verification Suite** | [`tests/verify_void_ui.js`](../../tests/verify_void_ui.js) | Automated Playwright test verifying desktop centering delta (0.00px), 3.5s minimum duration assertion, borderless invariant, and mobile fluid expansion. |
 
 ---
 

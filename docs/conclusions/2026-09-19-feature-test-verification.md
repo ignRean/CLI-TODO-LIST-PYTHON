@@ -63,8 +63,8 @@ During the Consortium's stress-testing pass, Dr. Marcus Sterling and Dr. Aris Th
 
 ## 4. Visual Verification Artifacts
 
-- **Desktop Workstation Viewport (1280x800)**: [`docs/conclusions/test-features-desktop.png`](file:///c:/Users/rehaa/OneDrive/Desktop/Projects/CLI-TODO-LIST/docs/conclusions/test-features-desktop.png)
-- **Mobile Touch Viewport (390x844 iPhone 14)**: [`docs/conclusions/test-features-mobile.png`](file:///c:/Users/rehaa/OneDrive/Desktop/Projects/CLI-TODO-LIST/docs/conclusions/test-features-mobile.png)
+- **Desktop Workstation Viewport (1280x800)**: [`docs/conclusions/test-features-desktop.png`](test-features-desktop.png)
+- **Mobile Touch Viewport (390x844 iPhone 14)**: [`docs/conclusions/test-features-mobile.png`](test-features-mobile.png)
 
 ---
 
