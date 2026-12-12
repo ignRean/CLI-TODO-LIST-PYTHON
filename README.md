@@ -207,6 +207,37 @@ recompute its hash (the command is in the comment above them) and update the URL
 
 ---
 
+## 🔒 Privacy: what's stored
+
+**Without a pairing key,** everything stays on your device (browser storage, or `~/.pytodo` in a terminal).
+**With a pairing key,** your tasks (titles, deadlines, subtasks, notes) are stored in the app's Supabase
+database so your devices can sync. They're tied to the key, not to a name or account.
+
+**If you turn on email reminders** (`config email you@example.com`), the database also stores:
+
+- your **email address**, linked to your pairing key;
+- your **time zone** (or UTC offset) and your **summary time**, to send reminders at the right moment;
+- a **6-digit confirmation code**: only a hash is kept for checking, and the code itself is
+  removed as soon as the confirmation email has gone out;
+- a random **unsubscribe token** for the link in each email;
+- a short **log of which reminders were sent** (task and time, not the email text), kept for 3 days,
+  and a per-address count of confirmation emails per day, kept for 2 days, to stop abuse.
+
+Reminder emails are sent through [Resend](https://resend.com), which receives your address and the
+email's content (task titles and deadlines) in order to deliver it.
+
+**Who can see it:** nobody can read these tables with the app's public key. Anyone who has your
+pairing key can see a masked version of your address (`y***@example.com`) and turn reminders off.
+
+**Deleting it:**
+- `config email off` deletes your address, your settings and the sent log straight away.
+  The "Stop these emails" link in any email deletes your address and settings; its sent log
+  expires within 3 days. The daily anti-abuse count disappears within 2 days.
+- Addresses that are never confirmed are deleted automatically after 7 days.
+- To remove your synced tasks as well, delete them in the app (`rm` / `giveup`) while linked.
+
+---
+
 ## 📜 License
 
 MIT License. Feel free to use, modify, and distribute.
