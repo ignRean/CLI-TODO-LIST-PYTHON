@@ -56,3 +56,6 @@ Thumbs.db
 
 # Test caches
 .pytest_cache/
+
+# Supabase CLI local state
+supabase/.temp/
