@@ -41,14 +41,14 @@ Traditional to-do apps act as digital graveyards for forgotten tasks where items
 │   └── local_runtime.py #   terminal only: ~/.pytodo storage, output, HTTP sync
 ├── js/                  # Web client, one topic per file (load order is in index.html)
 │   ├── config, themes, state, effects, terminal, audio, bridge,
-│   └── prompt, background, notify, modes, input, mobile-bar, boot
+│   └── prompt, background, notify-store, notify, push, modes, input, mobile-bar, boot
 ├── css/                 # base.css, boot.css, mobile-bar.css, effects.css
 ├── py_bundle.js         # All Python files embedded for offline boot (generated: scripts/build_bundle.py)
-├── sw.js                # Offline PWA service worker (also opens the app from a notification)
+├── sw.js                # Offline PWA service worker; shows push notifications and opens the app from one
 ├── manifest.json        # Web app manifest for mobile/desktop installation
 ├── db/                  # schema.sql + migrations/ (run in the Supabase SQL editor)
-├── supabase/functions/  # pytodo-email: optional email reminders (Edge Function)
-├── scripts/             # Developer tools (bundle builder)
+├── supabase/functions/  # Edge Functions: pytodo-push (push notifications), pytodo-email (email reminders)
+├── scripts/             # Developer tools (bundle builder, push key generator)
 ├── FEATURES.md          # Product specification & feature checklist
 ├── docs/                # Handover notes, test verification & audit reports
 ├── tests/               # Unit, integration & browser test suites
@@ -107,6 +107,9 @@ python main.py undo
 # Details and examples for one command
 python main.py help add
 
+# Open the user guide (PDF): what PyTodo is and how to use it well
+python main.py guide
+
 # Interactive shell (type 'exit' to quit)
 python main.py
 ```
@@ -135,7 +138,9 @@ python main.py calendar        # .ics file with alarms 15 min before each deadli
 - **Mercy tokens:** one for every 7 days in a row at 100%, up to 2. `freeze` protects today;
   `mercy` (before noon) restores a streak that broke at midnight, `mercy H1` also brings back a task.
 - **Reminders:** `config notifications on` (web app: 15 minutes before deadlines, and at 23:00 and
-  23:45 while tasks are open; needs PyTodo open in a tab), `calendar` (phone alarms), and
+  23:45 while tasks are open). With a pairing key they're **push notifications** that arrive even
+  when PyTodo is closed (on iPhone: add PyTodo to the Home Screen first); without one, PyTodo has
+  to be open in a tab. `config notifications test` sends one. Also `calendar` (phone alarms) and
   `config email you@example.com` (needs the server part, see below).
 
 Mistyped a command? PyTodo suggests the closest one (`ad` → "Did you mean 'add'?").
@@ -173,12 +178,26 @@ The repository includes complete test suites covering unit logic, state transiti
 pip install -r requirements-dev.txt
 python -m pytest -q
 node --test supabase/functions/pytodo-email/email.test.mjs   # email reminder builder
+node --test supabase/functions/pytodo-push/*.test.mjs       # push: encryption, texts, sender
+node --test tests/web/*.test.mjs                            # web client notification code (no browser)
+# The push SQL runs in PGlite (Postgres in WebAssembly), a test-only package:
+npm install --no-save --no-package-lock --prefix . @electric-sql/pglite@0.6.3 playwright-core@1.57.0
+node --test tests/sql/*.test.mjs
+node tests/push_e2e.mjs   # optional: real Chrome + real push service (needs Chrome and internet)
 ```
 
 After editing any Python file (`main.py` or `pytodo/`), regenerate the embedded copy used by the web app:
 
 ```bash
 python scripts/build_bundle.py
+```
+
+The user guide (`guide.pdf`, opened by the `guide` command) is generated too. After changing
+commands or their help text, rebuild it (needs `pip install reportlab`; it fails if the guide shows a
+command that doesn't exist):
+
+```bash
+python scripts/build_guide.py
 ```
 
 CI fails if `py_bundle.js` is out of date. When served over http, the web app loads the separate
@@ -192,7 +211,8 @@ Adding a new `js/` or `css/` file? Add it to `index.html` and to the file lists 
 
 1. In the Supabase SQL editor, run `db/schema.sql`, then `db/migrations/2026-11-11-lockdown-rpc.sql`,
    then `db/migrations/2026-11-27-task-meta-and-email.sql`
-   (and `db/migrations/2026-12-09-email-schedule.sql` if you use email reminders).
+   (and `db/migrations/2026-12-09-email-schedule.sql` if you use email reminders,
+   `db/migrations/2026-12-12-push-notifications.sql` + `2026-12-12-push-schedule.sql` for push).
 2. The migrations block direct table access with the public key. The app reads and
    writes only through RPC functions that are scoped to a single pairing code, so
    one user can't read or change another user's tasks.
@@ -201,6 +221,9 @@ Adding a new `js/` or `css/` file? Add it to `index.html` and to the file lists 
 4. Optional, email reminders: deploy `supabase/functions/pytodo-email` and schedule it
    (steps in [its README](supabase/functions/pytodo-email/README.md)). With Resend's shared test
    sender, only the Resend account's own address gets emails; verify a domain to send to others.
+5. Optional, push notifications (reminders with PyTodo closed): make a key pair, deploy
+   `supabase/functions/pytodo-push` and schedule it (steps in
+   [its README](supabase/functions/pytodo-push/README.md)). The public key goes in `js/config.js`.
 
 The CDN scripts in `index.html` carry SRI `integrity` hashes. If you change a library version,
 recompute its hash (the command is in the comment above them) and update the URL in `sw.js` too.
@@ -225,6 +248,14 @@ database so your devices can sync. They're tied to the key, not to a name or acc
 
 Reminder emails are sent through [Resend](https://resend.com), which receives your address and the
 email's content (task titles and deadlines) in order to deliver it.
+
+**If you turn on notifications with a pairing key** (`config notifications on`), the database stores
+this device's **push subscription**: the address of your browser's push service (Google, Mozilla,
+Apple or Microsoft) and the keys your browser made for it, plus your **time zone**, the last push
+result, and a 3-day **log of which reminders were sent** (reminder keys, no text). Push messages are
+encrypted so only your browser can read them; the push service only passes them on.
+`config notifications off` or `unlink` deletes the subscription; devices not seen for 60 days are
+deleted automatically.
 
 **Who can see it:** nobody can read these tables with the app's public key. Anyone who has your
 pairing key can see a masked version of your address (`y***@example.com`) and turn reminders off.

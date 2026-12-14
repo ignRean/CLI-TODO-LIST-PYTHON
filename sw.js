@@ -1,5 +1,5 @@
 // Bump this on every release so returning users get the new files.
-const CACHE_NAME = "pytodo-v2.8.2";
+const CACHE_NAME = "pytodo-v2.9.0";
 
 // Compute dynamic base path for subdirectory / GitHub Pages compatibility
 const BASE_PATH = self.location.pathname.replace(/\/sw\.js$/, "/");
@@ -8,8 +8,18 @@ const BASE_PATH = self.location.pathname.replace(/\/sw\.js$/, "/");
 const APP_STYLES = ["base", "boot", "mobile-bar", "effects"].map((n) => `css/${n}.css`);
 const APP_SCRIPTS = [
   "config", "themes", "state", "effects", "terminal", "audio", "bridge",
-  "prompt", "background", "notify", "modes", "input", "mobile-bar", "boot"
+  "prompt", "background", "notify-store", "notify", "push", "modes", "input", "mobile-bar", "boot"
 ].map((n) => `js/${n}.js`);
+
+// Which reminders this device already showed (wasReminderShown / markReminderShown), shared
+// with the page. In a try, so a missing file can't stop the service worker from installing:
+// pushes then still show, just without the check for a reminder the page showed already.
+try {
+  importScripts("js/notify-store.js");
+} catch (e) {
+  console.warn("[SW] js/notify-store.js not loaded:", e);
+}
+const KEEP_CACHES = [CACHE_NAME, typeof SHOWN_CACHE === "string" ? SHOWN_CACHE : "pytodo-shown"];
 
 // Tier 1: Core application shell (< 400 KB total).
 // The Python sources aren't listed one by one: py_bundle.js contains all of them, and
@@ -29,6 +39,7 @@ const CORE_SHELL = [
   BASE_PATH + "icon-maskable-512.png",
   BASE_PATH + "badge-96.png",
   BASE_PATH + "manifest.json",
+  BASE_PATH + "guide.pdf",
   "https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/css/xterm.css",
   "https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/lib/xterm.js",
   "https://cdn.jsdelivr.net/npm/@xterm/addon-fit@0.10.0/lib/addon-fit.js",
@@ -72,13 +83,13 @@ self.addEventListener("install", (event) => {
   );
 });
 
-// Purge obsolete cache buckets during activation
+// Purge obsolete cache buckets during activation (the record of shown reminders stays)
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) => {
       return Promise.all(
         keys.map((key) => {
-          if (key !== CACHE_NAME) return caches.delete(key);
+          if (!KEEP_CACHES.includes(key)) return caches.delete(key);
         })
       );
     }).then(() => self.clients.claim())
@@ -141,7 +152,34 @@ self.addEventListener("fetch", (event) => {
   );
 });
 
-// Tapping a reminder notification (js/notify.js) brings PyTodo to the front, or opens it
+// A push from the server (supabase/functions/pytodo-push): a reminder for this device, also
+// when PyTodo is closed. Every push shows a notification (browsers take push away from sites
+// whose pushes show nothing). If the page already showed this reminder itself, the push
+// replaces it (same tag) without sound or vibration, so it only buzzes once.
+self.addEventListener("push", (event) => {
+  event.waitUntil(
+    (async () => {
+      let data = {};
+      try {
+        data = (event.data && event.data.json()) || {};
+      } catch (e) {}
+      const tag = String(data.tag || "pytodo");
+      const already = typeof wasReminderShown === "function" ? await wasReminderShown(tag) : false;
+      await self.registration.showNotification(String(data.title || "PyTodo"), {
+        body: String(data.body || ""),
+        tag,
+        icon: "icon-192.png",
+        badge: "badge-96.png",
+        renotify: false,
+        silent: already,
+        data: { url: String(data.url || BASE_PATH) },
+      });
+      if (typeof markReminderShown === "function") await markReminderShown(tag);
+    })()
+  );
+});
+
+// Tapping a reminder notification (js/notify.js or a push) brings PyTodo to the front, or opens it
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   event.waitUntil(

@@ -294,5 +294,11 @@ Use this checklist to decide which items to include in the implementation plan:
 - [x] **Sync of the new fields**: notes, top-3 rank, focus time and routine id travel in a `meta` column (`db/migrations/2026-11-27-task-meta-and-email.sql`); subtask deadlines/estimates are no longer dropped by the sync merge.
 - [x] **SRI hashes** on every CDN file in `index.html`.
 
+### Push Notifications (v2.9.0)
+- [x] **Reminders with PyTodo closed**: with a pairing key, `config notifications on` also signs the device up for Web Push. The `pytodo-push` Edge Function (pg_cron, every minute) sends the same reminders as the app: 15 minutes before each open task/subtask deadline, and at 23:00 / 23:45 while tasks are open. Each device opts in on its own; `off` or `unlink` signs it out.
+- [x] **No double buzz**: reminders keep the app's keys as notification tags. With push on, the page waits 3 minutes for the push and only shows what didn't arrive; a late push for something already shown replaces it silently (`js/notify-store.js`).
+- [x] **Status and test**: `config notifications` says whether reminders arrive with PyTodo closed, or why not (no pairing key, browser without push, server not set up). `config notifications test` sends a test through the server.
+- [x] **No third-party service**: encryption (RFC 8291) and VAPID signing (RFC 8292) in `webpush.mjs` with WebCrypto only; checked against the RFC's example and end-to-end with Chrome and Google's push service (`tests/push_e2e.mjs`). The SQL is tested in PGlite (`tests/sql/`).
+
 ---
 *(Edit or annotate this file directly, and let me know when you are ready to proceed with implementation!)*

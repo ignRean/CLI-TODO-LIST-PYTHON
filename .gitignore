@@ -57,5 +57,8 @@ Thumbs.db
 # Test caches
 .pytest_cache/
 
+# Test-only packages (PGlite for tests/sql, playwright-core for tests/push_e2e.mjs)
+node_modules/
+
 # Supabase CLI local state
 supabase/.temp/

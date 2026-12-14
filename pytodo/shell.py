@@ -140,6 +140,7 @@ def get_welcome_message() -> str:
         ("ls", "see your list"),
         ("done 1", "tick off task 1"),
         ("help", "all commands ('help add' for examples)"),
+        ("guide", "how PyTodo works and how to use it well (PDF)"),
     ]
     width = get_terminal_width()
     cmd_w = max(len(c) for c, _ in rows)

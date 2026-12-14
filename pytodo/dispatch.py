@@ -26,6 +26,7 @@ from .commands.planning import cli_plan, cli_standup
 from .commands.notes import cli_note, cli_show
 from .commands.stats import cli_retro, cli_stats
 from .commands.reminders import cli_calendar
+from .commands.guide import cli_guide
 from .help import cli_help, suggest_command
 
 
@@ -99,6 +100,7 @@ COMMANDS = {
     "cls": lambda _: "__CLEAR_SCREEN__",
     "h": lambda args: cli_help(args),
     "help": lambda args: cli_help(args),
+    "guide": cli_guide,
     "undo": cli_undo,
     "z": cli_undo,
 }

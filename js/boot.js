@@ -201,6 +201,8 @@ if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register(swUrl, { scope: "./" }).catch((err) => {
         console.warn("[SW] Registration skipped:", err);
       });
+      // Push notifications: re-check this device's sign-up once per start (js/push.js)
+      if (typeof refreshPush === "function") refreshPush().catch(() => {});
     } catch (e) {
       console.warn("[SW] Registration error:", e);
     }

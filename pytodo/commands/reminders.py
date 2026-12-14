@@ -2,8 +2,10 @@
 
 * Browser notifications ('config notifications on', web app): js/notify.js asks
   get_reminder_schedule() what's coming up and shows a notification 15 minutes before
-  each deadline, plus at 23:00 and 23:45 while tasks are still open. They work while the
-  tab is open in the background; a closed tab can't show them.
+  each deadline, plus at 23:00 and 23:45 while tasks are still open. With a pairing key the
+  device also signs up for push (js/push.js), and the server sends the same reminders when
+  PyTodo is closed (db/migrations/2026-12-12-push-notifications.sql, supabase/functions/
+  pytodo-push). Without one they only work while PyTodo is open (a background tab is fine).
 * Calendar file ('calendar', or 'export ics'): timed tasks as calendar events with an
   alarm 15 minutes before the deadline, so the phone's own calendar rings.
 * Email ('config email you@example.com'): the server sends deadline reminders and an
@@ -71,7 +73,7 @@ def get_reminder_schedule() -> str:
                     "key": f"midnight:{today}:{lead}",
                     "kind": "midnight",
                     "title": f"{label} to midnight",
-                    "body": f"{n} open task{'s' if n != 1 else ''} move to history at midnight: {names}",
+                    "body": f"{n} open task{'s move' if n != 1 else ' moves'} to history at midnight: {names}",
                     "due": f"{next_day}T00:00:00",
                     "lead_min": lead,
                 })
@@ -83,6 +85,24 @@ async def _maybe_await(value):
 
 
 _NOTIFY_STATES = ("on", "off", "blocked", "unsupported")
+
+# Why reminders only come while PyTodo is open, per js/push.js pushState()
+_PUSH_REASONS = {
+    "no-key": "link a pairing key ('link generate') to get them with PyTodo closed",
+    "unsupported": "this browser can't receive push; on iPhone, add PyTodo to the Home Screen",
+    "not-configured": "push isn't set up for this site",
+    "server-missing": "push isn't set up on the server yet",
+    "error": "couldn't sign this device up for push; it tries again when PyTodo starts",
+}
+
+
+def _push_state(bridge):
+    """js/push.js pushState(), or None for a web client without push."""
+    try:
+        state = str(bridge.getPushState())
+    except Exception:
+        return None
+    return state if state == "active" or state in _PUSH_REASONS else None
 
 
 async def notifications_command(subargs):
@@ -97,8 +117,14 @@ async def notifications_command(subargs):
                 f"{C_GRAY}In a terminal, 'calendar' gives you phone alarms instead.{C_RESET}")
     what = f"15 minutes before each deadline, and at 23:00 / 23:45 while tasks are open"
     if not subargs:
+        push = _push_state(bridge)
+        on_msg = f"{C_GREEN}[●] Notifications are on:{C_RESET} {what}."
+        if push == "active":
+            on_msg += " They arrive even with PyTodo closed."
+        elif push:
+            on_msg = f"{C_GREEN}[●] Notifications are on:{C_RESET} {what}, only while PyTodo is open ({_PUSH_REASONS[push]})."
         msgs = {
-            "on": f"{C_GREEN}[●] Notifications are on:{C_RESET} {what}.",
+            "on": on_msg,
             "off": f"{C_GRAY}[○] Notifications are off. 'config notifications on' turns them on.{C_RESET}",
             "blocked": f"{C_YELLOW}[!] This site's notifications are blocked in your browser settings. Allow them there, then run 'config notifications on'.{C_RESET}",
             "unsupported": f"{C_YELLOW}[!] This browser can't show notifications. On iPhone, add PyTodo to the Home Screen first.{C_RESET}",
@@ -108,8 +134,14 @@ async def notifications_command(subargs):
     if choice in ("on", "yes", "true", "1", "enable"):
         result = str(await _maybe_await(bridge.setNotifications("on")))
         if result == "on":
-            return (f"{C_GREEN}[✔] Notifications on:{C_RESET} {what}.\n"
-                    f"{C_GRAY}They need PyTodo open in a tab (it can be in the background). 'config notifications test' sends one now.{C_RESET}")
+            push = _push_state(bridge)
+            if push == "active":
+                more = "They arrive even with PyTodo closed. 'config notifications test' sends one through the server."
+            elif push:
+                more = f"They need PyTodo open in a tab ({_PUSH_REASONS[push]}). 'config notifications test' sends one now."
+            else:
+                more = "They need PyTodo open in a tab (it can be in the background). 'config notifications test' sends one now."
+            return f"{C_GREEN}[✔] Notifications on:{C_RESET} {what}.\n{C_GRAY}{more}{C_RESET}"
         if result == "blocked":
             return f"{C_YELLOW}[!] The browser blocked notifications for this site. Allow them in the site settings, then try again.{C_RESET}"
         if result == "unsupported":
@@ -122,6 +154,10 @@ async def notifications_command(subargs):
         result = str(await _maybe_await(bridge.testNotification()))
         if result == "sent":
             return f"{C_GREEN}[✔] Test notification sent.{C_RESET}"
+        if result == "queued":
+            return f"{C_GREEN}[✔] Test sent through the server. It arrives within a minute, even if you close PyTodo now.{C_RESET}"
+        if result == "limit":
+            return f"{C_YELLOW}[!] That's enough test notifications for today. Try again tomorrow.{C_RESET}"
         return f"{C_YELLOW}[!] Couldn't show a notification ({result}). Run 'config notifications on' first.{C_RESET}"
     return f"{C_RED}Error: Use 'config notifications on', 'off' or 'test'.{C_RESET}"
 

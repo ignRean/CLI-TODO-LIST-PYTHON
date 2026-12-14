@@ -16,3 +16,7 @@ try {
   console.warn("[PyTodo] Supabase client initialization error:", e);
 }
 window.supabaseClient = supabaseClient;
+
+// Push notifications (js/push.js): the public half of the key pair the pytodo-push Edge Function
+// signs pushes with (scripts/generate_vapid_keys.mjs). Empty = push off, reminders only while open.
+const PUSH_PUBLIC_KEY = "BPZIt2KNjxdVFcj7Ht_NtJhQzg0EbkK20wlPrBuyfjBiZq2bIYPkzWV7ZAm3kHB94MHWGVV8snp0jfSzBe9f83w";

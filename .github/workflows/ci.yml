@@ -23,7 +23,18 @@ jobs:
       - name: Check the web client's JavaScript parses
         shell: bash
         run: for f in js/*.js sw.js; do node --check "$f"; done
+      - name: Test the web client's notification code (Node vm, no browser)
+        shell: bash
+        run: node --test tests/web/*.test.mjs
       - name: Test the reminder email builder (Edge Function)
         run: node --test supabase/functions/pytodo-email/email.test.mjs
+      - name: Test the push sender (Edge Function)
+        shell: bash
+        run: node --test supabase/functions/pytodo-push/*.test.mjs
+      - name: Test the push database functions (PGlite, test-only package)
+        shell: bash
+        run: |
+          npm install --no-save --no-package-lock --prefix . @electric-sql/pglite@0.6.3
+          node --test tests/sql/*.test.mjs
       - name: Run tests
         run: python -m pytest -q

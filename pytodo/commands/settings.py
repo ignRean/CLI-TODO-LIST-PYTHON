@@ -143,7 +143,7 @@ def cli_config(args):
       fontsize <10-24>       (Text size in the web app; 'config fontsize reset' for default)
       animations <on|off>    (Fades, glows and line-by-line output in the web app)
       retro <on|off>         (Optional CRT look: scanlines, glow, flicker; web app only)
-      notifications <on|off|test>  (Browser alerts 15 min before deadlines and before midnight)
+      notifications <on|off|test>  (Alerts 15 min before deadlines and before midnight; with a pairing key also when PyTodo is closed)
       email <address|verify <code>|digest <HH:MM|off>|off>  (Email reminders; needs a pairing key)
     """
     if not args:

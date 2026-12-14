@@ -63,6 +63,9 @@ class Bridge:
         self.rpc_calls = []
         self.rpc_handler = None
         self.notify_state = "off"
+        self.push_state = "no-key"      # js/push.js pushState()
+        self.push_after_on = "no-key"   # what pushState() says after 'config notifications on'
+        self.test_result = None         # testNotification() override ("queued", "limit")
 
     def getLocalISODate(self):
         return self.clock.local.strftime("%Y-%m-%d")
@@ -100,10 +103,16 @@ class Bridge:
 
     async def setNotifications(self, value):
         self.notify_state = "on" if value == "on" else "off"
+        self.push_state = self.push_after_on if self.notify_state == "on" else "off"
         return self.notify_state
 
     async def testNotification(self):
+        if self.test_result:
+            return self.test_result
         return "sent" if self.notify_state == "on" else "blocked"
+
+    def getPushState(self):
+        return self.push_state
 
 
 clock = Clock()
@@ -686,6 +695,58 @@ def test_notifications_outside_the_web_app():
         assert "only work in the web app" in run("config notifications on")
     finally:
         Bridge.getNotifications = lambda self: self.notify_state
+
+
+def test_notifications_status_with_push_active():
+    b = bridge()
+    b.notify_state, b.push_state = "on", "active"
+    assert "arrive even with PyTodo closed" in run("config notifications")
+
+
+def test_notifications_status_says_why_push_is_off():
+    b = bridge()
+    b.notify_state = "on"
+    b.push_state = "no-key"
+    out = run("config notifications")
+    assert "only while PyTodo is open" in out and "link generate" in out
+    b.push_state = "unsupported"
+    assert "Home Screen" in run("config notifications")
+    b.push_state = "server-missing"
+    assert "set up on the server" in run("config notifications")
+
+
+def test_notifications_on_reports_push_mode():
+    b = bridge()
+    b.push_after_on = "active"
+    assert "arrive even with PyTodo closed" in run("config notifications on")
+    b.push_after_on = "no-key"
+    out = run("config notifications on")
+    assert "need PyTodo open" in out and "link generate" in out
+
+
+def test_notifications_test_through_the_server():
+    b = bridge()
+    b.notify_state, b.push_state = "on", "active"
+    b.test_result = "queued"
+    assert "arrives within a minute" in run("config notifications test")
+    b.test_result = "limit"
+    assert "enough test notifications" in run("config notifications test")
+
+
+def test_bridge_without_push_keeps_old_messages():
+    bridge().notify_state = "on"
+    del Bridge.getPushState
+    try:
+        out = run("config notifications")
+        assert "Notifications are on" in out and "only while" not in out
+    finally:
+        Bridge.getPushState = lambda self: self.push_state
+
+
+def test_midnight_reminder_grammar():
+    run("add Only task")
+    body = [e for e in json.loads(main.get_reminder_schedule()) if e["kind"] == "midnight"][0]["body"]
+    assert body.startswith("1 open task moves to history at midnight")
 
 
 def test_calendar_file_is_valid_ics_with_alarms():

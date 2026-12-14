@@ -44,6 +44,7 @@ HELP_ROWS = [
     ("import [merge|replace] <json>", "Restore from a backup"),
     ("clear (or c)", "Clear the screen (Ctrl+L)"),
     ("help (or h) [command]", "This list, or details for one command"),
+    ("guide (or help pdf)", "Open the user guide (PDF)"),
 ]
 
 
@@ -84,6 +85,7 @@ HELP_EXAMPLES = {
     "sound": ["sound off", "sound test"],
     "export": ["export", "export pretty", "export ics"],
     "import": ["import merge <json>", "import replace <json>"],
+    "guide": ["guide", "help pdf"],
 }
 
 
@@ -115,6 +117,8 @@ def cli_help(args):
     """
     if args:
         verb = str(args[0]).lower()
+        if verb == "pdf":
+            return _commands()["guide"]([])
         if verb in ("clear", "cls", "c"):
             return f"{C_BOLD}clear{C_RESET} {C_GRAY}(also: c, cls){C_RESET}\n  Clears the screen. Ctrl+L does the same."
         name = _canonical_command(verb)

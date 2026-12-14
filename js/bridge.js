@@ -37,6 +37,8 @@ window.PyTodoBridge = {
       window.localStorage.removeItem("py_todo_pairing_code");
     }
     updatePromptHeader();
+    // Push follows the key: re-register under the new one, or sign out when unlinked
+    if (typeof refreshPush === "function") refreshPush().catch(() => {});
   },
   getPairingCode: () => window.localStorage.getItem("py_todo_pairing_code") || "",
 
@@ -93,6 +95,19 @@ window.PyTodoBridge = {
     window.PyTodoBridge.downloadFile(filename, content, "application/json");
   },
 
+  // Opens a page or file (the 'guide' PDF) in a new tab. False if the browser blocked it.
+  openUrl: (url) => {
+    try {
+      const win = window.open(new URL(String(url), document.baseURI).href, "_blank", "noopener");
+      // With "noopener" some browsers return null even when the tab opened, so only
+      // an exception counts as failure.
+      return win !== undefined;
+    } catch (e) {
+      console.error("[Bridge] openUrl error:", e);
+      return false;
+    }
+  },
+
   // Saves text as a file (backups, the .ics calendar file)
   downloadFile: (filename, content, mime) => {
     try {
@@ -118,6 +133,8 @@ window.PyTodoBridge = {
   getNotifications: () => notificationState(),
   setNotifications: (value) => setNotificationsEnabled(value === "on" || value === true),
   testNotification: () => testNotification(),
+  // Push (js/push.js): "active", "off", "no-key", "unsupported", "not-configured", "server-missing", "error"
+  getPushState: () => (typeof pushState === "function" ? pushState() : "unsupported"),
 
   getTimeZone: () => {
     try {

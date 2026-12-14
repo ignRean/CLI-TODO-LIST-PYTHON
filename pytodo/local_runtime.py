@@ -26,10 +26,15 @@ import tempfile
 import time
 import urllib.error
 import urllib.request
+import webbrowser
 from datetime import date
 
 DEFAULT_SUPABASE_URL = "https://hbmjlfdvrjmmqufbtieb.supabase.co"
 DEFAULT_SUPABASE_KEY = "sb_publishable_hRyByLQBULkR7wBZ3i9pVA_i6420Yqs"
+
+# The user guide PDF sits next to main.py (built by scripts/build_guide.py).
+GUIDE_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "guide.pdf")
+GUIDE_URL = "https://pytodo.netlify.app/guide.pdf"
 
 _COLOR_RE = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
 
@@ -140,6 +145,11 @@ async def _rpc_async(fn: str, params: dict):
 # ---------------------------------------------------------------------------
 # Bridge
 # ---------------------------------------------------------------------------
+def _file_uri(path: str) -> str:
+    from pathlib import Path
+    return Path(path).resolve().as_uri()
+
+
 class LocalBridge:
     def __init__(self, storage: LocalStorage):
         self._storage = storage
@@ -177,6 +187,19 @@ class LocalBridge:
     # --- environment ---
     def getLocalISODate(self):
         return date.today().isoformat()
+
+    def openUrl(self, url):
+        """Opens the guide in the default PDF viewer / browser: the local copy when it's
+        there, otherwise the hosted one. False when no viewer could be started."""
+        target = GUIDE_URL
+        if str(url) == "guide.pdf" and os.path.isfile(GUIDE_FILE):
+            target = _file_uri(GUIDE_FILE)
+        elif str(url).startswith(("http://", "https://")):
+            target = str(url)
+        try:
+            return bool(webbrowser.open(target))
+        except Exception:
+            return False
 
     def getTerminalCols(self):
         return shutil.get_terminal_size((80, 24)).columns
@@ -329,7 +352,7 @@ class LocalWindow:
 # ---------------------------------------------------------------------------
 _USE_COLOR = True
 RAW_TEXT_VERBS = {"note", "notes", "import"}
-NO_SYNC_VERBS = {"help", "h", "--help", "-h", "sync", "link", "pair", "pairing", "p",
+NO_SYNC_VERBS = {"help", "h", "guide", "--help", "-h", "sync", "link", "pair", "pairing", "p",
                  "unlink", "code", "config", "clear", "cls", "c", "sound", "theme", "themes", "colors"}
 
 
