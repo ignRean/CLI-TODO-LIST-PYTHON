@@ -52,7 +52,7 @@ async function setNotificationsEnabled(on) {
 }
 
 async function showNotification(title, body, tag) {
-  const options = { body, tag, icon: "icon-192.png", badge: "icon-192.png", data: { url: window.location.href } };
+  const options = { body, tag, icon: "icon-192.png", badge: "badge-96.png", data: { url: window.location.href } };
   try {
     const reg = navigator.serviceWorker && (await navigator.serviceWorker.getRegistration());
     if (reg && reg.showNotification) {

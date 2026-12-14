@@ -1,5 +1,5 @@
 // Bump this on every release so returning users get the new files.
-const CACHE_NAME = "pytodo-v2.8.1";
+const CACHE_NAME = "pytodo-v2.8.2";
 
 // Compute dynamic base path for subdirectory / GitHub Pages compatibility
 const BASE_PATH = self.location.pathname.replace(/\/sw\.js$/, "/");
@@ -23,6 +23,11 @@ const CORE_SHELL = [
   BASE_PATH + "favicon.ico",
   BASE_PATH + "icon-192.png",
   BASE_PATH + "icon-512.png",
+  BASE_PATH + "favicon.svg",
+  BASE_PATH + "apple-touch-icon.png",
+  BASE_PATH + "icon-maskable-192.png",
+  BASE_PATH + "icon-maskable-512.png",
+  BASE_PATH + "badge-96.png",
   BASE_PATH + "manifest.json",
   "https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/css/xterm.css",
   "https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/lib/xterm.js",
