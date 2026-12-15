@@ -6,6 +6,7 @@
 [![PWA Ready](https://img.shields.io/badge/PWA-Installable-5A0FC8?style=for-the-badge&logo=pwa&logoColor=white)](https://pytodo.netlify.app)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-3776AB.svg?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](https://opensource.org/licenses/MIT)
+[![Version 2.9.0](https://img.shields.io/badge/version-2.9.0-3FB950?style=for-the-badge)](#-whats-new-in-v290)
 
 🌐 **Live Web Application & Online Terminal:** [https://pytodo.netlify.app](https://pytodo.netlify.app)
 
@@ -20,6 +21,21 @@ Traditional to-do apps act as digital graveyards for forgotten tasks where items
 - 🔥 **Discipline & Loss Aversion**: Incomplete tasks trigger accountability logs and streak tracking.
 - 🌐 **Frictionless PWA & Terminal**: Run natively in your terminal with Python, or in the browser via an instant WebAssembly (Pyodide + xterm.js) Progressive Web Application at [pytodo.netlify.app](https://pytodo.netlify.app).
 - 🔄 **Cross-Device Sync**: Offline-first storage with frictionless numeric pairing codes and automatic synchronization.
+- 🔔 **Reminders That Reach You**: Push notifications 15 minutes before each deadline and before midnight, even when PyTodo is closed.
+
+---
+
+## 🆕 What's New in v2.9.0
+
+- 🔔 **Push notifications.** `config notifications on` on a device with a pairing key, and reminders
+  arrive even when PyTodo is closed: 15 minutes before each task or subtask deadline, and at 23:00
+  and 23:45 while tasks are still open. Each device turns them on separately; `config notifications`
+  says whether they work with PyTodo closed (and why not, if they don't); `config notifications test`
+  sends one through the server. If PyTodo is open too, you're still only notified once.
+  No third-party push service or account: the app's own Supabase server sends them, encrypted.
+- 📖 **User guide.** `guide` opens a PDF on what PyTodo is and how to use it well.
+- ✔ **New icon** (from v2.8.2): a tick and a terminal cursor, with proper maskable icons for
+  Android and a monochrome notification badge.
 
 ---
 
@@ -74,6 +90,21 @@ Experience PyTodo immediately in your browser without installing anything:
 - **In-Browser Python**: Powered by WebAssembly (Pyodide) and xterm.js terminal emulation.
 - **Installable PWA**: Install to your home screen or desktop for a standalone offline app experience.
 - **Cross-Device Sync**: Pair with your other devices using 8-character sync codes.
+- **Push Notifications**: Reminders even when the app is closed (see below).
+- **User Guide**: type `guide` to open the PDF guide.
+
+#### 📱 Getting reminders on your phone
+
+1. Open [pytodo.netlify.app](https://pytodo.netlify.app) on the phone.
+   - **iPhone (iOS 16.4+):** tap Share → **Add to Home Screen**, then open PyTodo from the Home Screen
+     icon. Safari tabs can't receive push on iPhone.
+   - **Android:** Chrome works as is; installing it (menu → Install app) is optional.
+2. Link it to your tasks: `link <code>` with the code from your other device, or `link generate`.
+3. Run `config notifications on` and allow notifications when the phone asks.
+4. Run `config notifications test`, close PyTodo, and a test notification arrives within a minute.
+
+Reminders follow your synced tasks: finish a task or move its deadline on any device and the
+reminder changes with it. `config notifications off` (or `unlink`) stops them on that phone.
 
 ---
 
@@ -114,7 +145,7 @@ python main.py guide
 python main.py
 ```
 
-#### Staying accountable, planning and reviewing (v2.8)
+#### Staying accountable, planning and reviewing (v2.8+)
 
 ```bash
 python main.py plan            # pick today's top 3 (marked ►1-►3 in ls); also: plan 3 1 4
