@@ -136,9 +136,16 @@ test("a push service that never answers is given up on, and the rest still go ou
   const statuses = Object.fromEntries(many.map((m) => [m.endpoint, 201]));
   statuses[`${E1}-1`] = "hang";
   const { handle, net } = handler({ outbox: many, statuses, sendTimeoutMs: 50 });
-  const res = await handle(post());
-  assert.deepEqual(await res.json(), { sent: 6, gone: 0, failed: 1 });
-  assert.equal(net.requests.length, 7);
+  // AbortSignal.timeout's timer doesn't keep Node running, and nothing else would while the fake
+  // push service hangs: without this, Node may stop before the timeout fires (seen on Windows CI).
+  const keepAlive = setInterval(() => {}, 1000);
+  try {
+    const res = await handle(post());
+    assert.deepEqual(await res.json(), { sent: 6, gone: 0, failed: 1 });
+    assert.equal(net.requests.length, 7);
+  } finally {
+    clearInterval(keepAlive);
+  }
 });
 
 test("only known push services are contacted", async () => {
